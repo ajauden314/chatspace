@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://gjvtmvbnuzuubjvnbnth.supabase.co; connect-src https://gjvtmvbnuzuubjvnbnth.supabase.co wss://gjvtmvbnuzuubjvnbnth.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>ChatSpace - Create account</title>
+<style>
+:root{--bg:#07090a;--p:#10161a;--g:#00ff9c;--c:#00e5ff;--t:#d6f5e8;--m:#6b8a7c}
+*{box-sizing:border-box}html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--t);font:15px/1.45 ui-monospace,Menlo,Consolas,monospace;
+background-image:linear-gradient(#00ff9c10 1px,transparent 1px),linear-gradient(90deg,#00ff9c10 1px,transparent 1px);background-size:40px 40px;animation:grid 12s linear infinite}
+@keyframes grid{to{background-position:40px 40px}}
+[hidden]{display:none!important}
+input,textarea,select,button{font:inherit;color:var(--t);background:#0b1013;border:1px solid #1d3a30;border-radius:6px;padding:8px 10px}
+input:focus,textarea:focus{outline:none;border-color:var(--g);box-shadow:0 0 8px #00ff9c55}
+button{cursor:pointer;transition:.15s}button:hover{border-color:var(--c);box-shadow:0 0 10px #00e5ff55;color:var(--c)}
+button.pri{border-color:var(--g);color:var(--g);box-shadow:0 0 8px #00ff9c44}
+button.sm{padding:2px 7px;font-size:12px}
+#auth{max-width:340px;margin:12vh auto;padding:28px;background:var(--p);border:1px solid var(--g);border-radius:10px;box-shadow:0 0 30px #00ff9c33;display:grid;gap:10px}
+h1{margin:0;color:var(--g);text-shadow:0 0 12px var(--g);letter-spacing:4px;text-align:center}
+#app{display:flex;height:100%}
+aside{width:240px;background:#0a0f12ee;border-right:1px solid #1d3a30;padding:12px;overflow:auto;display:flex;flex-direction:column;gap:6px}
+aside h4{margin:10px 0 2px;color:var(--m);font-size:12px;letter-spacing:2px}
+aside .i{padding:6px 8px;border-radius:5px;cursor:pointer}aside .i:hover{background:#00ff9c18;color:var(--g)}
+main{flex:1;display:flex;flex-direction:column;min-width:0;background:#07090acc}
+.hd{padding:10px 14px;border-bottom:1px solid #1d3a30;display:flex;gap:8px;align-items:center}
+.hd b{color:var(--g);flex:1}
+#msgs,.pane{flex:1;overflow:auto;padding:14px}
+.m{padding:6px 10px;margin:4px 0;border-left:2px solid #1d3a30;border-radius:4px}
+.m:hover{background:#00ff9c0c;border-color:var(--g)}
+.m p{margin:2px 0;white-space:pre-wrap;word-break:break-word}.m small{color:var(--m)}
+.m img,.av{width:22px;height:22px;border-radius:50%;vertical-align:middle;margin-right:6px;object-fit:cover;background:#1d3a30}
+blockquote{margin:2px 0;padding-left:8px;border-left:2px solid var(--c);color:var(--m)}
+.comp{display:flex;gap:8px;padding:10px;border-top:1px solid #1d3a30}.comp textarea{flex:1;height:44px;resize:none}
+.card{background:var(--p);border:1px solid #1d3a30;border-radius:8px;padding:12px;margin:8px 0;display:grid;gap:8px}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#444;margin-right:6px}.dot.on{background:var(--g);box-shadow:0 0 6px var(--g)}
+.err{color:#ff5c7a}
+@media(max-width:700px){#app{flex-direction:column}aside{width:100%;max-height:34%;border-right:0;border-bottom:1px solid #1d3a30}}
+</style></head>
+<body>
+<div id="auth">
+ <h1>CHATSPACE</h1>
+ <div style="text-align:center;color:var(--m)">Create your account</div>
+ <input id="u" placeholder="choose a username (3-20: a-z 0-9 _)" autocomplete="username" maxlength="20">
+ <input id="p" type="password" placeholder="password (min 10 chars)" autocomplete="new-password">
+ <input id="p2" type="password" placeholder="repeat password" autocomplete="new-password">
+ <button class="pri" id="go">CREATE ACCOUNT</button>
+ <a href="index.html" style="color:var(--c);text-align:center">Back to log in</a>
+ <div id="err" class="err"></div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.58.0/dist/umd/supabase.js"></script>
+<script>
+const URL_='https://gjvtmvbnuzuubjvnbnth.supabase.co',KEY='sb_publishable_l1LW5O9-mgbZUXzcsEeMLQ_H-kmW1iR';
+const AUTH_DOMAIN='users.chatspace.invalid'; // must match index.html and 0002_account.sql
+const db=supabase.createClient(URL_,KEY),$=s=>document.querySelector(s);
+db.auth.getSession().then(({data})=>{if(data.session)location.href='index.html'});
+$('#go').onclick=async()=>{
+ const u=$('#u').value.trim(),p=$('#p').value,e=$('#err');
+ if(!/^[A-Za-z0-9_]{3,20}$/.test(u))return e.textContent='Username must be 3-20 letters, numbers or _.';
+ if(p.length<10)return e.textContent='Password must be at least 10 characters.';
+ if(p!==$('#p2').value)return e.textContent='Passwords do not match.';
+ e.textContent='Creating account...';
+ const{data,error}=await db.auth.signUp({email:u.toLowerCase()+'@'+AUTH_DOMAIN,password:p,options:{data:{username:u}}});
+ if(error){console.error(error);return e.textContent='Signup failed: '+error.message}
+ if(!data.session)return e.textContent='Account created, but email confirmation is still ON in Supabase. Turn it off (Authentication > Providers > Email), then log in.';
+ location.href='index.html'};
+document.addEventListener('keydown',ev=>{if(ev.key==='Enter')$('#go').click()});
+</script></body></html>
