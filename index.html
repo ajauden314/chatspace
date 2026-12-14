@@ -47,12 +47,12 @@ footer{padding:9px 16px;border-top:1px solid var(--border);color:var(--muted);fo
   <div class="auth-tabs"><button id="signupTab" class="active" type="button">Create account</button><button id="loginTab" type="button">Log in</button></div>
   <form id="authForm">
    <input id="authUsername" maxlength="24" placeholder="Username (2–24 characters)" autocomplete="username" required>
-   <input id="authEmail" type="email" placeholder="Email address" autocomplete="email" required>
+   <input id="authEmail" type="hidden" autocomplete="off">
    <input id="authPassword" type="password" placeholder="Password (at least 8 characters)" autocomplete="new-password" minlength="8" required>
    <button id="authSubmit" type="submit">Create account</button>
   </form>
   <div class="auth-error" id="authError"></div>
-  <p class="auth-note">Use a nickname, and don't use a password you use on other websites. Your email address is not shown to other ChatSpace users.</p>
+  <p class="auth-note">No email required. Accounts use your username to sign in. If you forget your password, there is currently no email-based recovery, so keep it somewhere safe.</p>
  </section>
 </div>
 <main class="app">
@@ -135,8 +135,9 @@ function authError(t){$("authError").textContent=t||""}
 function updateAuthMode(signup){
  isSignup=signup;$("signupTab").classList.toggle("active",signup);$("loginTab").classList.toggle("active",!signup);
  $("authTitle").textContent=signup?"Create your account":"Welcome back";
- $("authDescription").textContent=signup?"Choose a username and create a password to join the conversation.":"Log in with the email and password for your account.";
- $("authUsername").classList.toggle("hidden",!signup);$("authUsername").required=signup;
+ $("authDescription").textContent=signup?"Choose a username and password to join the conversation.":"Log in with your username and password.";
+ $("authUsername").classList.remove("hidden");$("authUsername").required=true;
+ $("authUsername").placeholder=signup?"Username (2–24 characters)":"Username";
  $("authPassword").autocomplete=signup?"new-password":"current-password";$("authSubmit").textContent=signup?"Create account":"Log in";authError("");
 }
 function clearMessages(){seen.clear();$("messages").innerHTML=""}
@@ -202,14 +203,15 @@ async function connect(){
 $("signupTab").onclick=()=>updateAuthMode(true);$("loginTab").onclick=()=>updateAuthMode(false);
 $("authForm").onsubmit=async e=>{
  e.preventDefault();authError("");$("authSubmit").disabled=true;
- const email=$("authEmail").value.trim(),password=$("authPassword").value,username=$("authUsername").value.trim();
+ const username=$("authUsername").value.trim(),password=$("authPassword").value;
+ const email=username.toLowerCase()+"@chatspace.invalid";
  try{
+  if(username.length<2||username.length>24)throw Error("Username must be between 2 and 24 characters.");
+  if(!/^[a-zA-Z0-9_]+$/.test(username))throw Error("Usernames can only contain letters, numbers, and underscores.");
   if(isSignup){
-   if(username.length<2||username.length>24)throw Error("Username must be between 2 and 24 characters.");
-   if(!/^[a-zA-Z0-9_]+$/.test(username))throw Error("Usernames can only contain letters, numbers, and underscores.");
    const {data,error}=await db.auth.signUp({email,password,options:{data:{username}}});if(error)throw error;
    if(!data.user)throw Error("Account could not be created.");
-   if(!data.session){authError("Account created! Check your email to confirm it, then log in. Your username has been saved.");return;}
+   if(!data.session)throw Error("Supabase is still requiring email confirmation. In Supabase, open Authentication → Providers → Email and turn off Confirm email, then try again.");
    const {error:profileError}=await db.from("profiles").insert({id:data.user.id,username});if(profileError){await db.auth.signOut();throw profileError;}
    await startApp();
   }else{
