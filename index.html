@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ChatSpace</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{color-scheme:dark;--bg:#0b1020;--panel:#141c31;--panel2:#1b2742;--text:#edf2ff;--muted:#9aa8c7;--accent:#8ca8ff;--border:#293653}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(circle at top,#1c2b50 0,#0b1020 48%);color:var(--text);font:15px/1.45 system-ui,sans-serif;display:grid;place-items:center;padding:20px}
+button,input{font:inherit}button{border:0;border-radius:12px;background:var(--accent);color:#091127;padding:11px 16px;font-weight:700;cursor:pointer}button:hover{filter:brightness(1.1)}button:disabled{opacity:.5;cursor:not-allowed}
+input{min-width:0;width:100%;background:#0c1426;color:var(--text);border:1px solid var(--border);border-radius:12px;padding:12px 13px;outline:none}input:focus{border-color:var(--accent);box-shadow:0 0 0 3px #7c9cff22}
+.app{width:min(1100px,100%);height:min(850px,calc(100vh - 40px));min-height:560px;display:grid;grid-template-rows:auto 1fr auto;background:#141c31f5;border:1px solid var(--border);border-radius:22px;overflow:hidden;box-shadow:0 24px 80px #0008}
+header{padding:17px 22px;display:flex;justify-content:space-between;align-items:center;gap:12px;border-bottom:1px solid var(--border)}
+.brand{display:flex;align-items:center;gap:12px;font-weight:750;font-size:20px}.logo{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:linear-gradient(135deg,#8ca8ff,#7c5cff);font-size:20px}
+.status{color:var(--muted);font-size:12px;text-align:right}.main{display:grid;grid-template-columns:245px 1fr;min-height:0}
+aside{padding:18px 14px;border-right:1px solid var(--border);background:#10182b;overflow:auto}
+.label{color:var(--muted);text-transform:uppercase;letter-spacing:1.2px;font-size:10px;font-weight:800;margin:0 0 10px 8px}
+.navbtn,.person{width:100%;text-align:left;background:transparent;color:var(--text);border:1px solid transparent;padding:11px 12px;border-radius:11px;display:flex;gap:9px;align-items:center;font:600 14px system-ui;cursor:pointer}
+.navbtn.active,.person.active{background:var(--panel2);border-color:#35466d}.navbtn span{color:#9cb2ff}
+.person{font-weight:500;font-size:13px;margin-top:4px}.dot{width:8px;height:8px;border-radius:50%;background:#67d6a0;flex:none}
+.divider{height:1px;background:var(--border);margin:18px 4px}.hint{margin:14px 7px;color:var(--muted);font-size:11px}
+.chat{display:grid;grid-template-rows:auto 1fr auto;min-width:0;min-height:0}
+.chathead{padding:15px 20px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;gap:12px}.chathead strong{font-size:15px}.chathead small{display:block;color:var(--muted);font-size:11px}
+#messages{overflow-y:auto;padding:22px;display:flex;flex-direction:column;gap:14px}
+.welcome{margin:auto;max-width:400px;text-align:center;color:var(--muted)}.welcome .icon{font-size:38px;margin-bottom:8px}
+.message{max-width:min(78%,620px);align-self:flex-start}.message.mine{align-self:flex-end}
+.meta{display:flex;gap:8px;align-items:center;margin:0 8px 5px;color:var(--muted);font-size:11px}.message.mine .meta{justify-content:flex-end}
+.bubble{padding:10px 14px;border-radius:15px 15px 15px 4px;background:#202d49;overflow-wrap:anywhere;white-space:pre-wrap}.mine .bubble{background:#405db2;border-radius:15px 15px 4px 15px}
+.composer{border-top:1px solid var(--border);padding:14px 18px;display:flex;gap:10px;background:#111a2e}.composer button{min-width:75px}
+footer{padding:9px 16px;border-top:1px solid var(--border);color:var(--muted);font-size:11px;text-align:center}
+.setup{padding:14px 20px;background:#111a2e;border-top:1px solid var(--border)}.setup summary{cursor:pointer;color:#b8c8ff;font-weight:650}.setup p{color:var(--muted);font-size:12px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:10px}.actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px}#notice{font-size:12px;color:#ffc98b}
+.auth-screen{position:fixed;inset:0;z-index:10;background:radial-gradient(circle at top,#1c2b50,#080d1a 65%);display:grid;place-items:center;padding:20px}
+.auth-card{width:min(430px,100%);background:#141c31;border:1px solid var(--border);border-radius:22px;padding:28px;box-shadow:0 24px 80px #0009}
+.auth-card h1{margin:0 0 5px;font-size:25px}.auth-card p{color:var(--muted);font-size:13px;margin:0 0 18px}
+.auth-card input{margin:7px 0}.auth-card button{width:100%;margin-top:10px}
+.auth-tabs{display:flex;gap:8px;margin-bottom:14px}.auth-tabs button{background:#202d49;color:var(--text);flex:1}.auth-tabs button.active{background:var(--accent);color:#091127}
+.auth-error{min-height:20px;color:#ffaaaa;font-size:12px;margin-top:10px}.auth-note{font-size:11px!important;margin:12px 0 0!important}
+.hidden{display:none!important}
+@media(max-width:680px){body{padding:0}.app{height:100vh;min-height:0;border-radius:0}.main{grid-template-columns:1fr}.main aside{display:none}.chathead{padding:12px 15px}#messages{padding:15px}.composer{padding:11px}.message{max-width:88%}.grid{grid-template-columns:1fr}}
+</style></head>
+<body>
+<div class="auth-screen" id="authScreen">
+ <section class="auth-card">
+  <div class="brand" style="margin-bottom:20px"><div class="logo">✦</div>ChatSpace</div>
+  <h1 id="authTitle">Create your account</h1>
+  <p id="authDescription">Choose your username and create a password to join the conversation.</p>
+  <div class="auth-tabs"><button id="signupTab" class="active" type="button">Create account</button><button id="loginTab" type="button">Log in</button></div>
+  <form id="authForm">
+   <input id="authUsername" maxlength="24" placeholder="Username (2–24 characters)" autocomplete="username" required>
+   <input id="authEmail" type="email" placeholder="Email address" autocomplete="email" required>
+   <input id="authPassword" type="password" placeholder="Password (at least 8 characters)" autocomplete="new-password" minlength="8" required>
+   <button id="authSubmit" type="submit">Create account</button>
+  </form>
+  <div class="auth-error" id="authError"></div>
+  <p class="auth-note">Use a nickname, and don't use a password you use on other websites. Your email address is not shown to other ChatSpace users.</p>
+ </section>
+</div>
+<main class="app">
+<header><div class="brand"><div class="logo">✦</div>ChatSpace</div><div class="status" id="status">Connecting…</div></header>
+<section class="main">
+<aside>
+<p class="label">Channels</p><button class="navbtn active" id="generalBtn"><span>#</span> general</button>
+<div class="divider"></div><p class="label">Direct messages</p><div id="people"><p class="hint">Your conversations and members will appear here.</p></div>
+<div class="divider"></div><p class="label">Find someone</p><input id="findUser" maxlength="24" placeholder="Search username…"><button id="searchBtn" style="width:100%;margin-top:8px">Find user</button>
+<p class="hint">Only share information you're comfortable making public. You can sign out at any time.</p>
+</aside>
+<section class="chat">
+<div class="chathead"><div><strong id="roomTitle"># general</strong><small id="roomSubtitle">Public community chat</small></div><button id="signOutBtn">Sign out</button></div>
+<div id="messages"><div class="welcome"><div class="icon">💬</div><strong>Welcome to ChatSpace</strong><p>Choose a conversation or send a message to #general.</p></div></div>
+<form class="composer" id="chatForm"><input id="messageInput" maxlength="1000" autocomplete="off" placeholder="Message #general…"><button id="sendButton" type="submit">Send</button></form>
+</section></section>
+<details class="setup"><summary>Supabase setup instructions and database SQL</summary>
+<p>This copy is already connected to your Supabase project. The URL and publishable key are prefilled below. Never replace the publishable key with a secret or service-role key.</p>
+<div class="grid"><input id="supabaseUrl" placeholder="Supabase Project URL"><input id="supabaseKey" placeholder="Supabase anon/public key"></div>
+<div class="actions"><button id="connectButton" type="button">Connect / save settings</button><span id="notice">Not connected.</span></div>
+<pre style="white-space:pre-wrap;overflow-wrap:anywhere;background:#0b1020;padding:12px;border-radius:10px;color:#c9d5f5;font-size:10px;">create table if not exists public.profiles (
+  id uuid primary key references auth.users(id) on delete cascade,
+  username text unique not null check (char_length(username) between 2 and 24),
+  created_at timestamptz not null default now()
+);
+create table if not exists public.chat_messages (
+  id bigint generated by default as identity primary key,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  username text not null,
+  content text not null check (char_length(content) between 1 and 1000),
+  created_at timestamptz not null default now()
+);
+create table if not exists public.dm_messages (
+  id bigint generated by default as identity primary key,
+  sender_id uuid not null references auth.users(id) on delete cascade,
+  recipient_id uuid not null references auth.users(id) on delete cascade,
+  content text not null check (char_length(content) between 1 and 1000),
+  created_at timestamptz not null default now(),
+  constraint dm_no_self_message check (sender_id <> recipient_id)
+);
+
+alter table public.profiles enable row level security;
+alter table public.chat_messages enable row level security;
+alter table public.dm_messages enable row level security;
+
+create policy "Signed in users can view profiles"
+on public.profiles for select to authenticated using (true);
+create policy "Users create their own profile"
+on public.profiles for insert to authenticated with check (id = auth.uid());
+create policy "Users update their own profile"
+on public.profiles for update to authenticated
+using (id = auth.uid()) with check (id = auth.uid());
+
+create policy "Signed in users read public chat"
+on public.chat_messages for select to authenticated using (true);
+create policy "Users send public messages as themselves"
+on public.chat_messages for insert to authenticated with check (user_id = auth.uid());
+
+create policy "Only DM participants can read messages"
+on public.dm_messages for select to authenticated
+using (sender_id = auth.uid() or recipient_id = auth.uid());
+create policy "Users can send DMs as themselves"
+on public.dm_messages for insert to authenticated
+with check (sender_id = auth.uid());
+
+-- Add realtime tables (run once; ignore duplicate-publication errors if already added)
+alter publication supabase_realtime add table public.chat_messages;
+alter publication supabase_realtime add table public.dm_messages;</pre>
+</details>
+<footer>Be respectful. Don't share private information. If someone makes you uncomfortable, stop responding and tell a trusted adult.</footer>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const SUPABASE_URL = "https://ymvyfeevtkyggefdqspg.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_grL4jHq4ejL4b6osKi8wnw_K_oC29uT";
+let db=null,user=null,myProfile=null,currentPeer=null,liveChannel=null,currentMode="general",seen=new Set(),isSignup=true;
+function setStatus(t){$("status").textContent=t}
+function showNotice(t,bad=false){$("notice").textContent=t;$("notice").style.color=bad?"#ff9b9b":"#a9e6c1"}
+function authError(t){$("authError").textContent=t||""}
+function updateAuthMode(signup){
+ isSignup=signup;$("signupTab").classList.toggle("active",signup);$("loginTab").classList.toggle("active",!signup);
+ $("authTitle").textContent=signup?"Create your account":"Welcome back";
+ $("authDescription").textContent=signup?"Choose a username and create a password to join the conversation.":"Log in with the email and password for your account.";
+ $("authUsername").classList.toggle("hidden",!signup);$("authUsername").required=signup;
+ $("authPassword").autocomplete=signup?"new-password":"current-password";$("authSubmit").textContent=signup?"Create account":"Log in";authError("");
+}
+function clearMessages(){seen.clear();$("messages").innerHTML=""}
+function emptyState(title,desc){$("messages").innerHTML=`<div class="welcome"><div class="icon">💬</div><strong>${title}</strong><p>${desc}</p></div>`}
+function renderMessage(m,dm=false){
+ if(seen.has(String(m.id)))return;seen.add(String(m.id));
+ const welcome=$("messages").querySelector(".welcome");if(welcome)welcome.remove();
+ const mine=dm?m.sender_id===user.id:m.user_id===user.id;
+ const row=document.createElement("article");row.className="message"+(mine?" mine":"");
+ const meta=document.createElement("div");meta.className="meta";
+ const author=document.createElement("strong");author.textContent=dm?(mine?"You":currentPeer.username):(m.username||"Member");
+ const time=document.createElement("span");time.textContent=new Date(m.created_at).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"});
+ meta.append(author,time);const bubble=document.createElement("div");bubble.className="bubble";bubble.textContent=m.content;
+ row.append(meta,bubble);$("messages").append(row);$("messages").scrollTop=$("messages").scrollHeight;
+}
+async function loadGeneral(){
+ currentMode="general";currentPeer=null;$("roomTitle").textContent="# general";$("roomSubtitle").textContent="Public community chat";$("messageInput").placeholder="Message #general…";$("generalBtn").classList.add("active");document.querySelectorAll(".person").forEach(x=>x.classList.remove("active"));clearMessages();
+ const {data,error}=await db.from("chat_messages").select("*").order("created_at").limit(100);if(error)throw error;
+ if(!data.length)emptyState("Welcome to #general","Start the conversation.");else data.forEach(m=>renderMessage(m));
+}
+async function loadDM(peer){
+ currentMode="dm";currentPeer=peer;$("roomTitle").textContent="@"+peer.username;$("roomSubtitle").textContent="Private conversation";$("messageInput").placeholder="Message @"+peer.username+"…";$("generalBtn").classList.remove("active");
+ document.querySelectorAll(".person").forEach(el=>el.classList.toggle("active",el.dataset.id===peer.id));clearMessages();
+ const {data,error}=await db.from("dm_messages").select("*").or(`and(sender_id.eq.${user.id},recipient_id.eq.${peer.id}),and(sender_id.eq.${peer.id},recipient_id.eq.${user.id})`).order("created_at").limit(200);
+ if(error)throw error;if(!data.length)emptyState("Your conversation with "+peer.username,"Send a message to start this DM.");else data.forEach(m=>renderMessage(m,true));
+}
+async function loadPeople(){
+ const {data,error}=await db.from("profiles").select("id,username").neq("id",user.id).order("username").limit(100);if(error)throw error;
+ $("people").innerHTML="";if(!data.length){$("people").innerHTML='<p class="hint">No other members yet. Invite someone to join!</p>';return}
+ data.forEach(p=>{const b=document.createElement("button");b.className="person";b.dataset.id=p.id;const dot=document.createElement("i");dot.className="dot";const label=document.createElement("span");label.textContent=p.username;b.append(dot,label);b.onclick=()=>loadDM(p).catch(e=>alert(e.message));$("people").append(b)});
+}
+async function subscribeRealtime(){
+ if(liveChannel)await db.removeChannel(liveChannel);
+ liveChannel=db.channel("chatspace-"+user.id)
+ .on("postgres_changes",{event:"INSERT",schema:"public",table:"chat_messages"},p=>{if(currentMode==="general")renderMessage(p.new)})
+ .on("postgres_changes",{event:"INSERT",schema:"public",table:"dm_messages"},p=>{const m=p.new;if(currentMode==="dm"&&currentPeer&&((m.sender_id===user.id&&m.recipient_id===currentPeer.id)||(m.sender_id===currentPeer.id&&m.recipient_id===user.id)))renderMessage(m,true)})
+ .subscribe(s=>{if(s==="SUBSCRIBED")setStatus("Online · @"+myProfile.username);});
+}
+async function startApp(){
+ const {data:{session}}=await db.auth.getSession();user=session?.user||null;if(!user){$("authScreen").classList.remove("hidden");setStatus("Signed out");return}
+ let {data:profile,error}=await db.from("profiles").select("id,username").eq("id",user.id).maybeSingle();if(error)throw error;
+ if(!profile){
+  let chosen=(user.user_metadata?.username||$("authUsername").value||"").trim();
+  if(chosen.length<2)chosen=prompt("Choose your ChatSpace username (2–24 letters, numbers, or underscores):")||"";
+  if(!/^[a-zA-Z0-9_]{2,24}$/.test(chosen)){await db.auth.signOut();$("authScreen").classList.remove("hidden");throw Error("A valid username is required. Log in again to choose one.");}
+  const created=await db.from("profiles").insert({id:user.id,username:chosen}).select("id,username").single();
+  if(created.error)throw created.error;profile=created.data;
+ }
+ myProfile=profile;$("authScreen").classList.add("hidden");setStatus("Online · @"+profile.username);
+ await loadPeople();await loadGeneral();await subscribeRealtime();
+}
+async function connect(){
+ const url=SUPABASE_URL;
+ const key=SUPABASE_PUBLISHABLE_KEY;
+ $("supabaseUrl").value=url;
+ $("supabaseKey").value=key;
+ localStorage.setItem("chatspace_url",url);
+ localStorage.setItem("chatspace_key",key);
+ if(!window.supabase?.createClient)throw Error("Supabase library failed to load. Check your internet connection and reload.");
+ db=window.supabase.createClient(url,key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+ await startApp();
+}
+$("signupTab").onclick=()=>updateAuthMode(true);$("loginTab").onclick=()=>updateAuthMode(false);
+$("authForm").onsubmit=async e=>{
+ e.preventDefault();authError("");$("authSubmit").disabled=true;
+ const email=$("authEmail").value.trim(),password=$("authPassword").value,username=$("authUsername").value.trim();
+ try{
+  if(isSignup){
+   if(username.length<2||username.length>24)throw Error("Username must be between 2 and 24 characters.");
+   if(!/^[a-zA-Z0-9_]+$/.test(username))throw Error("Usernames can only contain letters, numbers, and underscores.");
+   const {data,error}=await db.auth.signUp({email,password,options:{data:{username}}});if(error)throw error;
+   if(!data.user)throw Error("Account could not be created.");
+   if(!data.session){authError("Account created! Check your email to confirm it, then log in. Your username has been saved.");return;}
+   const {error:profileError}=await db.from("profiles").insert({id:data.user.id,username});if(profileError){await db.auth.signOut();throw profileError;}
+   await startApp();
+  }else{
+   const {error}=await db.auth.signInWithPassword({email,password});if(error)throw error;await startApp();
+  }
+ }catch(err){authError(err.message||"Something went wrong.");}
+ finally{$("authSubmit").disabled=false;}
+};
+$("connectButton").onclick=async()=>{try{await connect();showNotice("Connected and ready.");}catch(e){showNotice(e.message,true);setStatus("Connection failed");}};
+$("chatForm").onsubmit=async e=>{
+ e.preventDefault();if(!db||!user||!myProfile){alert("Please sign in first.");return}
+ const content=$("messageInput").value.trim();if(!content)return;$("sendButton").disabled=true;
+ try{
+  const result=currentMode==="general"
+   ?await db.from("chat_messages").insert({user_id:user.id,username:myProfile.username,content})
+   :await db.from("dm_messages").insert({sender_id:user.id,recipient_id:currentPeer.id,content});
+  if(result.error)throw result.error;$("messageInput").value="";
+ }catch(err){alert("Message not sent: "+err.message)}finally{$("sendButton").disabled=false}
+};
+$("generalBtn").onclick=()=>loadGeneral().catch(e=>alert(e.message));
+$("searchBtn").onclick=async()=>{
+ if(!db||!user){alert("Please sign in first.");return}const name=$("findUser").value.trim();if(!name)return;
+ const {data,error}=await db.from("profiles").select("id,username").ilike("username",name).neq("id",user.id).limit(1);
+ if(error){alert(error.message);return}if(!data.length){alert("No matching username found.");return}await loadDM(data[0]);
+};
+$("signOutBtn").onclick=async()=>{if(db)await db.auth.signOut();location.reload()};
+updateAuthMode(true);
+(async()=>{try{await connect();showNotice("Connected to your ChatSpace database.");}catch(e){setStatus("Setup needed");showNotice(e.message,true);$("authScreen").classList.remove("hidden");}})();
+</script>
+</body></html>
