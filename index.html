@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://gjvtmvbnuzuubjvnbnth.supabase.co; connect-src https://gjvtmvbnuzuubjvnbnth.supabase.co wss://gjvtmvbnuzuubjvnbnth.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'">
-<title>ChatSpace</title>
+<title>ChatSpace - Create account</title>
 <style>
 :root{--bg:#07090a;--p:#10161a;--g:#00ff9c;--c:#00e5ff;--t:#d6f5e8;--m:#6b8a7c}
 *{box-sizing:border-box}html,body{height:100%;margin:0}
@@ -39,224 +39,29 @@ blockquote{margin:2px 0;padding-left:8px;border-left:2px solid var(--c);color:va
 <body>
 <div id="auth">
  <h1>CHATSPACE</h1>
- <input id="u" placeholder="username (3-20: a-z 0-9 _)" autocomplete="username" maxlength="20">
- <input id="p" type="password" placeholder="password (min 10 chars)" autocomplete="current-password">
- <button class="pri" data-a="login">LOG IN</button><button data-a="signup">CREATE ACCOUNT</button>
+ <div style="text-align:center;color:var(--m)">Create your account</div>
+ <input id="u" placeholder="choose a username (3-20: a-z 0-9 _)" autocomplete="username" maxlength="20">
+ <input id="p" type="password" placeholder="password (min 10 chars)" autocomplete="new-password">
+ <input id="p2" type="password" placeholder="repeat password" autocomplete="new-password">
+ <button class="pri" id="go">CREATE ACCOUNT</button>
+ <a href="index.html" style="color:var(--c);text-align:center">Back to log in</a>
  <div id="err" class="err"></div>
 </div>
-<div id="app" hidden><aside id="side"></aside><main id="main"></main></div>
-
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.58.0/dist/umd/supabase.js"></script>
 <script>
 const URL_='https://gjvtmvbnuzuubjvnbnth.supabase.co',KEY='sb_publishable_l1LW5O9-mgbZUXzcsEeMLQ_H-kmW1iR';
-const db=supabase.createClient(URL_,KEY);
-const $=s=>document.querySelector(s),A={};
-const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const email=u=>u.trim().toLowerCase()+'@users.chatspace.invalid';
-const av=p=>p?.avatar_path?`<img src="${esc(db.storage.from('avatars').getPublicUrl(p.avatar_path).data.publicUrl)}" alt="">`:'<span class="av" style="display:inline-block"></span>';
-const ago=t=>t&&Date.now()-new Date(t)<120000;
-let me,prof,role,chan,ctx={},reply=null,timers=[];
-const fail=e=>e&&alert(e.message||e);
-
-document.addEventListener('click',e=>{const t=e.target.closest('[data-a]');if(t&&A[t.dataset.a])A[t.dataset.a](t.dataset,t)});
-
-/* ---------- AUTH ---------- */
-const cred=()=>{const u=$('#u').value.trim(),p=$('#p').value;
- if(!/^[A-Za-z0-9_]{3,20}$/.test(u)){$('#err').textContent='Invalid username format.';return null}
- if(p.length<10){$('#err').textContent='Password must be at least 10 characters.';return null}
- return{u,p}};
-A.login=async()=>{const c=cred();if(!c)return;
- const{error}=await db.auth.signInWithPassword({email:email(c.u),password:c.p});
- $('#err').textContent=error?'Invalid username or password.':''};   // generic message: no account enumeration
-A.signup=async()=>{const c=cred();if(!c)return;
- const{error}=await db.auth.signUp({email:email(c.u),password:c.p,options:{data:{username:c.u}}});
- $('#err').textContent=error?'Could not create account (name may be taken).':''};
-A.logout=()=>db.auth.signOut();
-db.auth.onAuthStateChange((_e,s)=>{ if(s?.user&&!me)boot(s.user); if(!s?.user&&me){me=null;timers.forEach(clearInterval);location.reload()} });
-
-async function boot(u){
- me=u;
- const{data}=await db.from('profiles').select('*').eq('id',u.id).single();prof=data;
- const r=await db.from('admin_roles').select('role').eq('user_id',u.id).maybeSingle();role=r.data?.role||null;
- $('#auth').hidden=true;$('#app').hidden=false;
- db.rpc('touch_presence');timers.push(setInterval(()=>db.rpc('touch_presence'),60000));
- db.channel('notif').on('postgres_changes',{event:'INSERT',schema:'public',table:'notifications',filter:'user_id=eq.'+u.id},side).subscribe();
- db.channel('dmall').on('postgres_changes',{event:'INSERT',schema:'public',table:'dm_messages'},p=>{
-   if(p.new.sender_id!==me.id)db.rpc('mark_dm_delivered',{cid:p.new.conversation_id});side()}).subscribe();
- const{data:cs}=await db.from('dm_participants').select('conversation_id');
- (cs||[]).forEach(c=>db.rpc('mark_dm_delivered',{cid:c.conversation_id}));
- await side();
- const{data:rooms}=await db.from('chatrooms').select('id,name').eq('name','general').maybeSingle();
- if(rooms)openRoom(rooms.id,rooms.name);
-}
-
-/* ---------- SIDEBAR ---------- */
-async function side(){
- const[r,d,n]=await Promise.all([
-  db.from('chatrooms').select('id,name').order('name'),
-  db.from('dm_participants').select('conversation_id,profiles(username)').neq('user_id',me.id),
-  db.from('notifications').select('id',{count:'exact',head:true}).eq('read',false)]);
- $('#side').innerHTML=`<h1 style="font-size:18px">CHATSPACE</h1><small>@${esc(prof.username)}</small>
- <h4>ROOMS</h4>${(r.data||[]).map(x=>`<div class="i" data-a="room" data-id="${x.id}" data-n="${esc(x.name)}"># ${esc(x.name)}</div>`).join('')}
- <h4>DIRECT MESSAGES</h4>${(d.data||[]).map(x=>`<div class="i" data-a="dm" data-id="${x.conversation_id}" data-n="${esc(x.profiles?.username)}">@ ${esc(x.profiles?.username)}</div>`).join('')}
- <h4>MENU</h4>
- <div class="i" data-a="friends">👥 Friends &amp; search</div>
- <div class="i" data-a="notifs">🔔 Notifications (${n.count||0})</div>
- <div class="i" data-a="settings">⚙ Settings</div>
- ${role?'<div class="i" data-a="admin">🛡 Admin</div>':''}
- <div class="i" data-a="logout">⏻ Log out</div>`;
-}
-A.room=d=>openRoom(d.id,d.n);A.dm=d=>openDm(d.id,d.n);
-const stop=()=>{if(chan){db.removeChannel(chan);chan=null}reply=null};
-
-/* ---------- PUBLIC ROOMS ---------- */
-async function openRoom(id,name){
- stop();ctx={kind:'room',id,name};
- $('#main').innerHTML=`<div class="hd"><b># ${esc(name)}</b><input id="q" placeholder="search history" style="width:160px"><button class="sm" data-a="search">Search</button></div>
- <div id="msgs"></div><div id="rb" class="m" hidden></div>
- <div class="comp"><textarea id="in" maxlength="2000" placeholder="Message #${esc(name)}"></textarea><button class="pri" data-a="send">SEND</button></div>`;
- bindEnter();await loadRoom();
- chan=db.channel('room'+id).on('postgres_changes',{event:'*',schema:'public',table:'chat_messages',filter:'room_id=eq.'+id},()=>{if(!$('#q').value)loadRoom()})
-  .subscribe(s=>{if(s==='CHANNEL_ERROR'||s==='TIMED_OUT')setTimeout(()=>ctx.id===id&&openRoom(id,name),3000)});
-}
-const bindEnter=()=>$('#in').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();A.send()}});
-const SEL='*,profiles(username,avatar_path),parent:chat_messages!reply_to(content)';
-async function loadRoom(before,search){
- let q=db.from('chat_messages').select(SEL).eq('room_id',ctx.id).order('created_at',{ascending:false}).limit(50);
- if(before)q=q.lt('created_at',before);
- if(search)q=q.textSearch('content',search,{config:'simple',type:'websearch'});
- const{data,error}=await q;if(error)return fail(error);
- const rows=(data||[]).reverse(),box=$('#msgs'),more=data?.length===50?`<button class="sm" data-a="older" data-t="${rows[0].created_at}">load older</button>`:'';
- const html=rows.map(roomMsg).join('');
- if(before)box.insertAdjacentHTML('afterbegin',html);else{box.innerHTML=more+html;box.scrollTop=box.scrollHeight}
-}
-A.older=async d=>{d&&(await loadRoom(d.t));};
-A.search=()=>{const v=$('#q').value.trim();v?loadRoom(null,v):loadRoom()};
-const roomMsg=m=>{const mine=m.author_id===me.id,rx=Object.entries(m.reactions||{}).filter(([,a])=>a.length)
- .map(([e,a])=>`<button class="sm" data-a="react" data-id="${m.id}" data-e="${e}">${e} ${a.length}</button>`).join(' ');
- return `<div class="m">${av(m.profiles)}<b>${esc(m.profiles?.username)}</b> <small>${new Date(m.created_at).toLocaleString()}${m.edited_at?' (edited)':''}</small>
- ${m.parent?`<blockquote>${esc(m.parent.content.slice(0,80))}</blockquote>`:''}<p>${esc(m.content)}</p>
- <div>${rx} ${['👍','❤️','😂','🔥','🎉','👀'].map(e=>`<button class="sm" data-a="react" data-id="${m.id}" data-e="${e}">${e}</button>`).join('')}
- <button class="sm" data-a="reply" data-id="${m.id}" data-n="${esc(m.profiles?.username)}">reply</button>
- ${mine?`<button class="sm" data-a="edit" data-id="${m.id}">edit</button><button class="sm" data-a="del" data-id="${m.id}">delete</button>`:`<button class="sm" data-a="report" data-src="chat" data-id="${m.id}">report</button>`}
- ${role&&!mine?`<button class="sm" data-a="modrm" data-id="${m.id}">mod-remove</button>`:''}</div></div>`};
-A.reply=d=>{reply=d.id;const b=$('#rb');b.hidden=false;b.textContent='Replying to @'+d.n+' (click to cancel)';b.onclick=()=>{reply=null;b.hidden=true};$('#in').focus()};
-A.send=async()=>{const t=$('#in').value.trim();if(!t)return;
- if(ctx.kind==='room'){const{error}=await db.from('chat_messages').insert({room_id:ctx.id,author_id:me.id,content:t,reply_to:reply});if(error)return fail(error);reply=null;$('#rb').hidden=true}
- else{const{error}=await db.from('dm_messages').insert({conversation_id:ctx.id,sender_id:me.id,content:t});if(error)return fail(error)}
- $('#in').value=''};
-A.react=async d=>fail((await db.rpc('toggle_reaction',{msg:d.id,emoji:d.e})).error);
-A.edit=async d=>{const v=prompt('Edit message');if(!v)return;
- const tb=ctx.kind==='room'?'chat_messages':'dm_messages';fail((await db.from(tb).update({content:v}).eq('id',d.id)).error);ctx.kind==='dm'?loadDm():0};
-A.del=async d=>{if(!confirm('Delete message?'))return;
- const tb=ctx.kind==='room'?'chat_messages':'dm_messages';fail((await db.from(tb).delete().eq('id',d.id)).error);ctx.kind==='dm'?loadDm():0};
-A.modrm=async d=>{const w=prompt('Reason?');if(w)fail((await db.rpc('remove_chat_message',{msg:d.id,why:w})).error)};
-A.report=async d=>{const w=prompt('Why are you reporting this message?');if(w)fail((await db.rpc('report_message',{src:d.src,msg:d.id,why:w})).error);else return;alert('Report sent.')};
-
-/* ---------- DIRECT MESSAGES ---------- */
-async function openDm(cid,name){
- stop();ctx={kind:'dm',id:cid,name};
- $('#main').innerHTML=`<div class="hd"><b>@ ${esc(name)}</b></div><div id="msgs"></div>
- <div class="comp"><textarea id="in" maxlength="4000" placeholder="Message @${esc(name)}"></textarea><button class="pri" data-a="send">SEND</button></div>`;
- bindEnter();await loadDm();
- chan=db.channel('dm'+cid).on('postgres_changes',{event:'*',schema:'public',table:'dm_messages',filter:'conversation_id=eq.'+cid},loadDm)
-  .subscribe(s=>{if(s==='CHANNEL_ERROR'||s==='TIMED_OUT')setTimeout(()=>ctx.id===cid&&openDm(cid,name),3000)});
-}
-async function loadDm(){
- const{data,error}=await db.from('dm_messages').select('*').eq('conversation_id',ctx.id).order('created_at',{ascending:false}).limit(100);
- if(error)return fail(error);
- $('#msgs').innerHTML=(data||[]).reverse().map(m=>{const mine=m.sender_id===me.id;
-  return `<div class="m"><b>${mine?'you':esc(ctx.name)}</b> <small>${new Date(m.created_at).toLocaleString()}${m.edited_at?' (edited)':''}
-  ${mine?(m.read_at?' ✓✓ read':m.delivered_at?' ✓✓ delivered':' ✓ sent'):''}</small><p>${esc(m.content)}</p>
-  ${mine?`<button class="sm" data-a="edit" data-id="${m.id}">edit</button><button class="sm" data-a="del" data-id="${m.id}">delete</button>`:`<button class="sm" data-a="report" data-src="dm" data-id="${m.id}">report</button>`}</div>`}).join('');
- $('#msgs').scrollTop=1e9;db.rpc('mark_dm_read',{cid:ctx.id});
-}
-
-/* ---------- FRIENDS / SEARCH / BLOCK ---------- */
-A.friends=async()=>{stop();ctx={kind:'friends'};
- const[fr,rq,bl]=await Promise.all([
-  db.from('friendships').select('user_a,user_b'),
-  db.from('friend_requests').select('id,sender_id,receiver_id,status,s:profiles!sender_id(username)').eq('status','pending'),
-  db.from('blocked_users').select('blocked_id,p:profiles!blocked_id(username)')]);
- const ids=(fr.data||[]).map(f=>f.user_a===me.id?f.user_b:f.user_a);
- const{data:fp}=ids.length?await db.from('profiles').select('id,username,last_seen_at,show_online').in('id',ids):{data:[]};
- const incoming=(rq.data||[]).filter(r=>r.receiver_id===me.id);
- $('#main').innerHTML=`<div class="hd"><b>Friends</b></div><div class="pane">
- <div class="card"><b>Find users</b><div><input id="us" placeholder="username"> <button data-a="usearch">Search</button></div><div id="ures"></div></div>
- <div class="card"><b>Requests (${incoming.length})</b>${incoming.map(r=>`<div>${esc(r.s?.username)} <button class="sm pri" data-a="fr" data-id="${r.id}" data-y="1">accept</button> <button class="sm" data-a="fr" data-id="${r.id}" data-y="0">reject</button></div>`).join('')}</div>
- <div class="card"><b>Friends</b>${(fp||[]).map(p=>`<div><span class="dot ${p.show_online&&ago(p.last_seen_at)?'on':''}"></span>${esc(p.username)} <small>${p.show_online?(ago(p.last_seen_at)?'online':p.last_seen_at?'last seen '+new Date(p.last_seen_at).toLocaleString():''):''}</small>
-  <button class="sm" data-a="startdm" data-id="${p.id}" data-n="${esc(p.username)}">message</button>
-  <button class="sm" data-a="unfriend" data-id="${p.id}">remove</button></div>`).join('')}</div>
- <div class="card"><b>Blocked</b>${(bl.data||[]).map(b=>`<div>${esc(b.p?.username)} <button class="sm" data-a="unblock" data-id="${b.blocked_id}">unblock</button></div>`).join('')}</div></div>`};
-A.usearch=async()=>{const q=$('#us').value.trim().replace(/[%_,()]/g,'');if(!q)return;
- const{data}=await db.from('profiles').select('id,username,avatar_path').ilike('username','%'+q+'%').neq('id',me.id).limit(15);
- $('#ures').innerHTML=(data||[]).map(p=>`<div>${av(p)}${esc(p.username)} <button class="sm" data-a="startdm" data-id="${p.id}" data-n="${esc(p.username)}">message</button>
-  <button class="sm" data-a="addfr" data-id="${p.id}">add friend</button> <button class="sm" data-a="block" data-id="${p.id}">block</button></div>`).join('')||'No users found.'};
-A.startdm=async d=>{const{data,error}=await db.rpc('start_dm',{other:d.id});if(error)return fail(error);await side();openDm(data,d.n)};
-A.addfr=async d=>{const{error}=await db.from('friend_requests').insert({sender_id:me.id,receiver_id:d.id});alert(error?'Could not send request (already sent, or blocked).':'Friend request sent.')};
-A.fr=async d=>{fail((await db.rpc('respond_friend_request',{req:d.id,accept:d.y==='1'})).error);A.friends()};
-A.unfriend=async d=>{const[a,b]=[me.id,d.id].sort();await db.from('friendships').delete().eq('user_a',a).eq('user_b',b);A.friends()};
-A.block=async d=>{if(!confirm('Block this user?'))return;fail((await db.from('blocked_users').insert({blocker_id:me.id,blocked_id:d.id})).error);A.friends()};
-A.unblock=async d=>{await db.from('blocked_users').delete().eq('blocker_id',me.id).eq('blocked_id',d.id);A.friends()};
-
-/* ---------- NOTIFICATIONS ---------- */
-A.notifs=async()=>{stop();ctx={kind:'n'};
- const{data}=await db.from('notifications').select('*').order('created_at',{ascending:false}).limit(50);
- const ids=[...new Set((data||[]).map(n=>n.payload?.from).filter(Boolean))];
- const{data:ps}=ids.length?await db.from('profiles').select('id,username').in('id',ids):{data:[]};
- const nm=Object.fromEntries((ps||[]).map(p=>[p.id,p.username]));
- const txt=n=>({dm:'New message from',friend_request:'Friend request from',mention:'Mentioned by'}[n.type])+' @'+(nm[n.payload?.from]||'someone');
- $('#main').innerHTML=`<div class="hd"><b>Notifications</b></div><div class="pane">${(data||[]).map(n=>`<div class="m"${n.read?' style="opacity:.5"':''}>${esc(txt(n))} <small>${new Date(n.created_at).toLocaleString()}</small></div>`).join('')||'Nothing yet.'}</div>`;
- await db.from('notifications').update({read:true}).eq('read',false);side()};
-
-/* ---------- SETTINGS / PROFILE ---------- */
-A.settings=()=>{stop();ctx={kind:'s'};const np=prof.notify_prefs||{};
- $('#main').innerHTML=`<div class="hd"><b>Settings</b></div><div class="pane">
- <div class="card"><b>Profile</b>${av(prof)}<textarea id="bio" maxlength="300" placeholder="bio">${esc(prof.bio||'')}</textarea>
-  <label>Visibility <select id="vis">${['public','friends','private'].map(v=>`<option${v===prof.visibility?' selected':''}>${v}</option>`).join('')}</select></label>
-  <label><input type="checkbox" id="so"${prof.show_online?' checked':''}> show online status</label>
-  <label><input type="checkbox" id="n1"${np.dm!==false?' checked':''}> DM notifications</label>
-  <label><input type="checkbox" id="n2"${np.friend!==false?' checked':''}> friend request notifications</label>
-  <label><input type="checkbox" id="n3"${np.mention!==false?' checked':''}> mention notifications</label>
-  <label>Avatar (png/jpg/webp, max 2MB) <input type="file" id="avf" accept="image/png,image/jpeg,image/webp"></label>
-  <button class="pri" data-a="saveprof">Save profile</button></div>
- <div class="card"><b>Username</b><input id="nu" value="${esc(prof.username)}" maxlength="20"><button data-a="chname">Change username</button></div>
- <div class="card"><b>Password</b><input id="np" type="password" placeholder="new password (min 10)"><button data-a="chpass">Change password</button></div>
- <div class="card"><b>Danger zone</b><button data-a="delacct" style="border-color:#ff5c7a;color:#ff5c7a">Delete my account</button></div></div>`};
-A.saveprof=async()=>{let path=prof.avatar_path;const f=$('#avf').files[0];
- if(f){const ext={'image/png':'png','image/jpeg':'jpg','image/webp':'webp'}[f.type];
-  if(!ext||f.size>2097152)return alert('Avatar must be png/jpg/webp under 2MB.');
-  path=`${me.id}/avatar-${Date.now()}.${ext}`;const{error}=await db.storage.from('avatars').upload(path,f,{contentType:f.type});if(error)return fail(error)}
- const row={bio:$('#bio').value,visibility:$('#vis').value,show_online:$('#so').checked,avatar_path:path,
-  notify_prefs:{dm:$('#n1').checked,friend:$('#n2').checked,mention:$('#n3').checked}};
- const{error}=await db.from('profiles').update(row).eq('id',me.id);if(error)return fail(error);Object.assign(prof,row);alert('Saved.')};
-A.chname=async()=>{const{error}=await db.rpc('change_username',{new_name:$('#nu').value.trim()});if(error)return alert('Could not change username (taken or invalid).');prof.username=$('#nu').value.trim();side();alert('Username changed. Use it to log in next time.')};
-A.chpass=async()=>{const p=$('#np').value;if(p.length<10)return alert('Min 10 characters.');const{error}=await db.auth.updateUser({password:p});fail(error)||alert('Password changed.')};
-A.delacct=async()=>{if(!confirm('Permanently delete your account and all your data?'))return;
- const{error}=await db.rpc('delete_my_account');if(error)return fail(error);await db.auth.signOut()};
-
-/* ---------- ADMIN ---------- */
-A.admin=async()=>{stop();ctx={kind:'a'};
- const[u,rp,au,ro]=await Promise.all([
-  db.from('profiles').select('id,username,is_suspended,is_banned').order('created_at',{ascending:false}).limit(100),
-  db.from('reports').select('*').eq('status','open').order('created_at').limit(50),
-  db.from('audit_logs').select('*').order('id',{ascending:false}).limit(30),
-  db.from('admin_roles').select('user_id,role')]);
- const rl=Object.fromEntries((ro.data||[]).map(r=>[r.user_id,r.role])),isA=role==='admin';
- const btn=(a,id,x,l)=>`<button class="sm" data-a="${a}" data-id="${id}" data-x="${x}">${l}</button>`;
- $('#main').innerHTML=`<div class="hd"><b>Admin (${esc(role)})</b></div><div class="pane">
- <div class="card"><b>Open reports (${(rp.data||[]).length})</b>${(rp.data||[]).map(r=>`<div class="m"><small>${esc(r.source)} · ${new Date(r.created_at).toLocaleString()}</small><p>${esc(r.message_snapshot)}</p><small>Reason: ${esc(r.reason)}</small><br>
-  ${btn('rstat',r.id,'actioned','mark actioned')}${btn('rstat',r.id,'dismissed','dismiss')}</div>`).join('')}</div>
- <div class="card"><b>Accounts</b>${(u.data||[]).map(p=>`<div>${esc(p.username)} <small>${rl[p.id]||''}${p.is_suspended?' [suspended]':''}${p.is_banned?' [banned]':''}</small>
-  ${isA&&p.id!==me.id?[btn('mod',p.id,p.is_suspended?'unsuspend':'suspend',p.is_suspended?'unsuspend':'suspend'),btn('mod',p.id,p.is_banned?'unban':'ban',p.is_banned?'unban':'ban'),btn('setrole',p.id,'moderator','→mod'),btn('setrole',p.id,'admin','→admin'),btn('setrole',p.id,'none','→user')].join(''):''}</div>`).join('')}</div>
- ${isA?`<div class="card"><b>Rooms</b><input id="rn" placeholder="room-name"><button data-a="mkroom">Create</button><button data-a="rmroom">Delete</button></div>
- <div class="card"><b>Audit log</b>${(au.data||[]).map(a=>`<div><small>${new Date(a.created_at).toLocaleString()} ${esc(a.event)} ${esc(JSON.stringify(a.details))}</small></div>`).join('')}</div>`:''}</div>`};
-A.rstat=async d=>{fail((await db.from('reports').update({status:d.x}).eq('id',d.id)).error);A.admin()};
-A.mod=async d=>{const w=prompt('Reason?');if(!w)return;fail((await db.rpc('moderate_user',{target:d.id,act:d.x,why:w})).error);A.admin()};
-A.setrole=async d=>{if(confirm('Change role?')){fail((await db.rpc('set_role',{target:d.id,new_role:d.x})).error);A.admin()}};
-A.mkroom=async()=>{fail((await db.rpc('manage_room',{op:'create',room_name:$('#rn').value.trim().toLowerCase()})).error);side()};
-A.rmroom=async()=>{if(confirm('Delete room and all its messages?')){fail((await db.rpc('manage_room',{op:'delete',room_name:$('#rn').value.trim().toLowerCase()})).error);side()}};
-
-db.auth.getSession().then(({data})=>{if(data.session?.user&&!me)boot(data.session.user)});
-</script>
-</body></html>
+const AUTH_DOMAIN='users.chatspace.invalid'; // must match index.html and 0002_account.sql
+const db=supabase.createClient(URL_,KEY),$=s=>document.querySelector(s);
+db.auth.getSession().then(({data})=>{if(data.session)location.href='index.html'});
+$('#go').onclick=async()=>{
+ const u=$('#u').value.trim(),p=$('#p').value,e=$('#err');
+ if(!/^[A-Za-z0-9_]{3,20}$/.test(u))return e.textContent='Username must be 3-20 letters, numbers or _.';
+ if(p.length<10)return e.textContent='Password must be at least 10 characters.';
+ if(p!==$('#p2').value)return e.textContent='Passwords do not match.';
+ e.textContent='Creating account...';
+ const{data,error}=await db.auth.signUp({email:u.toLowerCase()+'@'+AUTH_DOMAIN,password:p,options:{data:{username:u}}});
+ if(error){console.error(error);return e.textContent='Signup failed: '+error.message}
+ if(!data.session)return e.textContent='Account created, but email confirmation is still ON in Supabase. Turn it off (Authentication > Providers > Email), then log in.';
+ location.href='index.html'};
+document.addEventListener('keydown',ev=>{if(ev.key==='Enter')$('#go').click()});
+</script></body></html>
