@@ -4,45 +4,54 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://gjvtmvbnuzuubjvnbnth.supabase.co; connect-src https://gjvtmvbnuzuubjvnbnth.supabase.co wss://gjvtmvbnuzuubjvnbnth.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>ChatSpace</title>
 <style>
-:root{--bg:#07090a;--p:#10161a;--g:#00ff9c;--c:#00e5ff;--t:#d6f5e8;--m:#6b8a7c}
-*{box-sizing:border-box}html,body{height:100%;margin:0}
-body{background:var(--bg);color:var(--t);font:15px/1.45 ui-monospace,Menlo,Consolas,monospace;
-background-image:linear-gradient(#00ff9c10 1px,transparent 1px),linear-gradient(90deg,#00ff9c10 1px,transparent 1px);background-size:40px 40px;animation:grid 12s linear infinite}
-@keyframes grid{to{background-position:40px 40px}}
+:root{--bg:#040706;--p:#08100c;--g:#00ff9c;--c:#00e5ff;--t:#b8e8d0;--m:#4f7a66;--ln:#11402c}
+*{box-sizing:border-box;border-radius:0!important}html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--t);font:14px/1.5 "JetBrains Mono","Fira Code",Consolas,Menlo,monospace;
+background-image:linear-gradient(#00ff9c0d 1px,transparent 1px),linear-gradient(90deg,#00ff9c0d 1px,transparent 1px);background-size:32px 32px;animation:grid 14s linear infinite}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:9;background:repeating-linear-gradient(0deg,#0000 0 2px,#00000030 3px)}
+@keyframes grid{to{background-position:32px 32px}}@keyframes blink{50%{opacity:0}}
 [hidden]{display:none!important}
-input,textarea,select,button{font:inherit;color:var(--t);background:#0b1013;border:1px solid #1d3a30;border-radius:6px;padding:8px 10px}
-input:focus,textarea:focus{outline:none;border-color:var(--g);box-shadow:0 0 8px #00ff9c55}
-button{cursor:pointer;transition:.15s}button:hover{border-color:var(--c);box-shadow:0 0 10px #00e5ff55;color:var(--c)}
-button.pri{border-color:var(--g);color:var(--g);box-shadow:0 0 8px #00ff9c44}
-button.sm{padding:2px 7px;font-size:12px}
-#auth{max-width:340px;margin:12vh auto;padding:28px;background:var(--p);border:1px solid var(--g);border-radius:10px;box-shadow:0 0 30px #00ff9c33;display:grid;gap:10px}
-h1{margin:0;color:var(--g);text-shadow:0 0 12px var(--g);letter-spacing:4px;text-align:center}
+input,textarea,select,button{font:inherit;color:var(--g);background:#030504;border:1px solid var(--ln);padding:7px 9px;caret-color:var(--g)}
+input:focus,textarea:focus{outline:none;border-color:var(--g);box-shadow:0 0 10px #00ff9c44}
+button{cursor:pointer;text-transform:lowercase}button:hover{border-color:var(--c);color:var(--c);box-shadow:0 0 10px #00e5ff44}
+button.pri{border-color:var(--g);box-shadow:0 0 10px #00ff9c33;text-transform:uppercase;letter-spacing:2px}
+button.sm{border:0;background:none;padding:0 4px;color:var(--m);font-size:12px}button.sm:hover{color:var(--c);box-shadow:none}
+a{color:var(--c);text-decoration:none}a:hover{text-shadow:0 0 8px var(--c)}
+#auth{max-width:440px;margin:8vh auto;padding:22px;background:#050b08ee;border:1px solid var(--g);box-shadow:0 0 28px #00ff9c30,inset 0 0 20px #00ff9c0c;display:grid;gap:8px}
+#auth label{color:var(--m);font-size:12px}
+.boot{margin:0 0 6px;color:var(--g);text-shadow:0 0 8px #00ff9c88;font:12px/1.5 inherit;white-space:pre-wrap}
+.cur{display:inline-block;width:8px;height:14px;background:var(--g);vertical-align:middle;margin-left:3px;animation:blink 1s steps(1) infinite}
+h1{margin:0;color:var(--g);text-shadow:0 0 10px var(--g);letter-spacing:3px;font-size:16px}
 #app{display:flex;height:100%}
-aside{width:240px;background:#0a0f12ee;border-right:1px solid #1d3a30;padding:12px;overflow:auto;display:flex;flex-direction:column;gap:6px}
-aside h4{margin:10px 0 2px;color:var(--m);font-size:12px;letter-spacing:2px}
-aside .i{padding:6px 8px;border-radius:5px;cursor:pointer}aside .i:hover{background:#00ff9c18;color:var(--g)}
-main{flex:1;display:flex;flex-direction:column;min-width:0;background:#07090acc}
-.hd{padding:10px 14px;border-bottom:1px solid #1d3a30;display:flex;gap:8px;align-items:center}
-.hd b{color:var(--g);flex:1}
-#msgs,.pane{flex:1;overflow:auto;padding:14px}
-.m{padding:6px 10px;margin:4px 0;border-left:2px solid #1d3a30;border-radius:4px}
-.m:hover{background:#00ff9c0c;border-color:var(--g)}
-.m p{margin:2px 0;white-space:pre-wrap;word-break:break-word}.m small{color:var(--m)}
-.m img,.av{width:22px;height:22px;border-radius:50%;vertical-align:middle;margin-right:6px;object-fit:cover;background:#1d3a30}
-blockquote{margin:2px 0;padding-left:8px;border-left:2px solid var(--c);color:var(--m)}
-.comp{display:flex;gap:8px;padding:10px;border-top:1px solid #1d3a30}.comp textarea{flex:1;height:44px;resize:none}
-.card{background:var(--p);border:1px solid #1d3a30;border-radius:8px;padding:12px;margin:8px 0;display:grid;gap:8px}
-.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#444;margin-right:6px}.dot.on{background:var(--g);box-shadow:0 0 6px var(--g)}
-.err{color:#ff5c7a}
-@media(max-width:700px){#app{flex-direction:column}aside{width:100%;max-height:34%;border-right:0;border-bottom:1px solid #1d3a30}}
+aside{width:230px;background:#050b08f2;border-right:1px solid var(--ln);padding:12px;overflow:auto;display:flex;flex-direction:column;gap:2px}
+aside h4{margin:12px 0 2px;color:var(--m);font-size:11px;font-weight:400;letter-spacing:1px}
+aside .i{padding:2px 6px;cursor:pointer}aside .i:hover{background:#00ff9c14;color:var(--g)}aside .i::before{content:"> ";color:var(--m)}
+aside .st{margin-top:auto;padding-top:10px;border-top:1px solid var(--ln);color:var(--m);font-size:11px}
+main{flex:1;display:flex;flex-direction:column;min-width:0;background:#040706d8}
+.hd{padding:8px 14px;border-bottom:1px solid var(--ln);display:flex;gap:8px;align-items:center}.hd b{color:var(--g);flex:1;text-shadow:0 0 6px #00ff9c66}
+#msgs,.pane{flex:1;overflow:auto;padding:10px 14px}
+.m{padding:1px 0;word-break:break-word}.m:hover{background:#00ff9c0a}
+.ts{color:var(--m);font-size:12px}.u{color:var(--c)}.u.me{color:var(--g)}.q{color:var(--m);font-size:12px}.tx{white-space:pre-wrap}
+.act{visibility:hidden;margin-left:8px}.m:hover .act{visibility:visible}
+.m img,.av{width:16px;height:16px;border:1px solid var(--ln);vertical-align:middle;margin:0 4px;object-fit:cover;background:var(--ln)}
+.comp{display:flex;gap:8px;padding:8px 14px;border-top:1px solid var(--ln);align-items:flex-start}
+.comp::before{content:"$";color:var(--g);padding-top:7px}.comp textarea{flex:1;height:40px;resize:none}
+.card{background:var(--p);border:1px solid var(--ln);padding:12px;margin:10px 0;display:grid;gap:8px}.card>b{color:var(--g)}
+.dot{display:inline-block;width:7px;height:7px;background:#333;margin-right:6px}.dot.on{background:var(--g);box-shadow:0 0 6px var(--g)}
+.err{color:#ff4d6d;font-size:12px}
+::-webkit-scrollbar{width:8px}::-webkit-scrollbar-thumb{background:var(--ln)}
+@media(max-width:700px){#app{flex-direction:column}aside{width:100%;max-height:36%;border-right:0;border-bottom:1px solid var(--ln)}.act{visibility:visible}}
 </style></head>
 <body>
 <div id="auth">
- <h1>CHATSPACE</h1>
- <input id="u" placeholder="username (3-20: a-z 0-9 _)" autocomplete="username" maxlength="20">
- <input id="p" type="password" placeholder="password" autocomplete="current-password">
- <button class="pri" data-a="login">LOG IN</button>
- <a href="signup.html" style="color:var(--c);text-align:center">Create an account</a>
+ <pre class="boot">CHATSPACE secure terminal v1.0
+transport ........ encrypted (TLS)
+auth ............. username + password
+status ........... awaiting credentials<span class="cur"></span></pre>
+ <label>login:</label><input id="u" autocomplete="username" maxlength="20" spellcheck="false">
+ <label>password:</label><input id="p" type="password" autocomplete="current-password">
+ <button class="pri" data-a="login">[ authenticate ]</button>
+ <a href="signup.html">&gt; register new account</a>
  <div id="err" class="err"></div>
 </div>
 <div id="app" hidden><aside id="side"></aside><main id="main"></main></div>
@@ -95,15 +104,16 @@ async function side(){
   db.from('chatrooms').select('id,name').order('name'),
   db.from('dm_participants').select('conversation_id,profiles(username)').neq('user_id',me.id),
   db.from('notifications').select('id',{count:'exact',head:true}).eq('read',false)]);
- $('#side').innerHTML=`<h1 style="font-size:18px">CHATSPACE</h1><small>@${esc(prof.username)}</small>
- <h4>ROOMS</h4>${(r.data||[]).map(x=>`<div class="i" data-a="room" data-id="${x.id}" data-n="${esc(x.name)}"># ${esc(x.name)}</div>`).join('')}
- <h4>DIRECT MESSAGES</h4>${(d.data||[]).map(x=>`<div class="i" data-a="dm" data-id="${x.conversation_id}" data-n="${esc(x.profiles?.username)}">@ ${esc(x.profiles?.username)}</div>`).join('')}
- <h4>MENU</h4>
- <div class="i" data-a="friends">👥 Friends &amp; search</div>
- <div class="i" data-a="notifs">🔔 Notifications (${n.count||0})</div>
- <div class="i" data-a="settings">⚙ Settings</div>
- ${role?'<div class="i" data-a="admin">🛡 Admin</div>':''}
- <div class="i" data-a="logout">⏻ Log out</div>`;
+ $('#side').innerHTML=`<h1>CHATSPACE</h1><small style="color:var(--m)">${esc(prof.username)}@chatspace</small>
+ <h4># ROOMS</h4>${(r.data||[]).map(x=>`<div class="i" data-a="room" data-id="${x.id}" data-n="${esc(x.name)}">#${esc(x.name)}</div>`).join('')}
+ <h4># DIRECT MESSAGES</h4>${(d.data||[]).map(x=>`<div class="i" data-a="dm" data-id="${x.conversation_id}" data-n="${esc(x.profiles?.username)}">@${esc(x.profiles?.username)}</div>`).join('')}
+ <h4># SYSTEM</h4>
+ <div class="i" data-a="friends">friends</div>
+ <div class="i" data-a="notifs">notifications [${n.count||0}]</div>
+ <div class="i" data-a="settings">settings</div>
+ ${role?'<div class="i" data-a="admin">admin console</div>':''}
+ <div class="i" data-a="logout">logout</div>
+ <div class="st">session: active<br>role: ${esc(role||'user')}<br>link: encrypted</div>`;
 }
 A.room=d=>openRoom(d.id,d.n);A.dm=d=>openDm(d.id,d.n);
 const stop=()=>{if(chan){db.removeChannel(chan);chan=null}reply=null};
@@ -131,14 +141,15 @@ async function loadRoom(before,search){
 }
 A.older=async d=>{d&&(await loadRoom(d.t));};
 A.search=()=>{const v=$('#q').value.trim();v?loadRoom(null,v):loadRoom()};
+const RX={'👍':'+1','❤️':'<3','😂':'lol','🔥':'fire','🎉':'gg','👀':'eyes'};
+const tm=t=>new Date(t).toLocaleTimeString([],{hour12:false});
 const roomMsg=m=>{const mine=m.author_id===me.id,rx=Object.entries(m.reactions||{}).filter(([,a])=>a.length)
- .map(([e,a])=>`<button class="sm" data-a="react" data-id="${m.id}" data-e="${e}">${e} ${a.length}</button>`).join(' ');
- return `<div class="m">${av(m.profiles)}<b>${esc(m.profiles?.username)}</b> <small>${new Date(m.created_at).toLocaleString()}${m.edited_at?' (edited)':''}</small>
- ${m.parent?`<blockquote>${esc(m.parent.content.slice(0,80))}</blockquote>`:''}<p>${esc(m.content)}</p>
- <div>${rx} ${['👍','❤️','😂','🔥','🎉','👀'].map(e=>`<button class="sm" data-a="react" data-id="${m.id}" data-e="${e}">${e}</button>`).join('')}
- <button class="sm" data-a="reply" data-id="${m.id}" data-n="${esc(m.profiles?.username)}">reply</button>
- ${mine?`<button class="sm" data-a="edit" data-id="${m.id}">edit</button><button class="sm" data-a="del" data-id="${m.id}">delete</button>`:`<button class="sm" data-a="report" data-src="chat" data-id="${m.id}">report</button>`}
- ${role&&!mine?`<button class="sm" data-a="modrm" data-id="${m.id}">mod-remove</button>`:''}</div></div>`};
+ .map(([e,a])=>`<button class="sm" data-a="react" data-id="${m.id}" data-e="${e}">[${esc(RX[e]||e)} ${a.length}]</button>`).join('');
+ return `<div class="m"><span class="ts">[${tm(m.created_at)}]</span>${av(m.profiles)}<b class="u${mine?' me':''}">&lt;${esc(m.profiles?.username)}&gt;</b>${m.parent?` <span class="q">re: "${esc(m.parent.content.slice(0,50))}"</span>`:''} <span class="tx">${esc(m.content)}</span>${m.edited_at?' <span class="ts">(edited)</span>':''} ${rx}
+ <span class="act">${Object.keys(RX).map(e=>`<button class="sm" data-a="react" data-id="${m.id}" data-e="${e}">${esc(RX[e])}</button>`).join('')}
+ <button class="sm" data-a="reply" data-id="${m.id}" data-n="${esc(m.profiles?.username)}">[reply]</button>
+ ${mine?`<button class="sm" data-a="edit" data-id="${m.id}">[edit]</button><button class="sm" data-a="del" data-id="${m.id}">[del]</button>`:`<button class="sm" data-a="report" data-src="chat" data-id="${m.id}">[report]</button>`}
+ ${role&&!mine?`<button class="sm" data-a="modrm" data-id="${m.id}">[mod-rm]</button>`:''}</span></div>`};
 A.reply=d=>{reply=d.id;const b=$('#rb');b.hidden=false;b.textContent='Replying to @'+d.n+' (click to cancel)';b.onclick=()=>{reply=null;b.hidden=true};$('#in').focus()};
 A.send=async()=>{const t=$('#in').value.trim();if(!t)return;
  if(ctx.kind==='room'){const{error}=await db.from('chat_messages').insert({room_id:ctx.id,author_id:me.id,content:t,reply_to:reply});if(error)return fail(error);reply=null;$('#rb').hidden=true}
@@ -165,9 +176,9 @@ async function loadDm(){
  const{data,error}=await db.from('dm_messages').select('*').eq('conversation_id',ctx.id).order('created_at',{ascending:false}).limit(100);
  if(error)return fail(error);
  $('#msgs').innerHTML=(data||[]).reverse().map(m=>{const mine=m.sender_id===me.id;
-  return `<div class="m"><b>${mine?'you':esc(ctx.name)}</b> <small>${new Date(m.created_at).toLocaleString()}${m.edited_at?' (edited)':''}
-  ${mine?(m.read_at?' ✓✓ read':m.delivered_at?' ✓✓ delivered':' ✓ sent'):''}</small><p>${esc(m.content)}</p>
-  ${mine?`<button class="sm" data-a="edit" data-id="${m.id}">edit</button><button class="sm" data-a="del" data-id="${m.id}">delete</button>`:`<button class="sm" data-a="report" data-src="dm" data-id="${m.id}">report</button>`}</div>`}).join('');
+  return `<div class="m"><span class="ts">[${tm(m.created_at)}]</span> <b class="u${mine?' me':''}">&lt;${mine?'you':esc(ctx.name)}&gt;</b> <span class="tx">${esc(m.content)}</span>${m.edited_at?' <span class="ts">(edited)</span>':''}
+  ${mine?`<span class="ts">[${m.read_at?'read':m.delivered_at?'delivered':'sent'}]</span>`:''}
+  <span class="act">${mine?`<button class="sm" data-a="edit" data-id="${m.id}">[edit]</button><button class="sm" data-a="del" data-id="${m.id}">[del]</button>`:`<button class="sm" data-a="report" data-src="dm" data-id="${m.id}">[report]</button>`}</span></div>`}).join('');
  $('#msgs').scrollTop=1e9;db.rpc('mark_dm_read',{cid:ctx.id});
 }
 
@@ -244,10 +255,10 @@ A.admin=async()=>{stop();ctx={kind:'a'};
  const rl=Object.fromEntries((ro.data||[]).map(r=>[r.user_id,r.role])),isA=role==='admin';
  const btn=(a,id,x,l)=>`<button class="sm" data-a="${a}" data-id="${id}" data-x="${x}">${l}</button>`;
  $('#main').innerHTML=`<div class="hd"><b>Admin (${esc(role)})</b></div><div class="pane">
- <div class="card"><b>Open reports (${(rp.data||[]).length})</b>${(rp.data||[]).map(r=>`<div class="m"><small>${esc(r.source)} · ${new Date(r.created_at).toLocaleString()}</small><p>${esc(r.message_snapshot)}</p><small>Reason: ${esc(r.reason)}</small><br>
+ <div class="card"><b>Open reports (${(rp.data||[]).length})</b>${(rp.data||[]).map(r=>`<div class="m"><small>${esc(r.source)} | ${new Date(r.created_at).toLocaleString()}</small><p>${esc(r.message_snapshot)}</p><small>Reason: ${esc(r.reason)}</small><br>
   ${btn('rstat',r.id,'actioned','mark actioned')}${btn('rstat',r.id,'dismissed','dismiss')}</div>`).join('')}</div>
  <div class="card"><b>Accounts</b>${(u.data||[]).map(p=>`<div>${esc(p.username)} <small>${rl[p.id]||''}${p.is_suspended?' [suspended]':''}${p.is_banned?' [banned]':''}</small>
-  ${isA&&p.id!==me.id?[btn('mod',p.id,p.is_suspended?'unsuspend':'suspend',p.is_suspended?'unsuspend':'suspend'),btn('mod',p.id,p.is_banned?'unban':'ban',p.is_banned?'unban':'ban'),btn('setrole',p.id,'moderator','→mod'),btn('setrole',p.id,'admin','→admin'),btn('setrole',p.id,'none','→user')].join(''):''}</div>`).join('')}</div>
+  ${isA&&p.id!==me.id?[btn('mod',p.id,p.is_suspended?'unsuspend':'suspend',p.is_suspended?'unsuspend':'suspend'),btn('mod',p.id,p.is_banned?'unban':'ban',p.is_banned?'unban':'ban'),btn('setrole',p.id,'moderator','make mod'),btn('setrole',p.id,'admin','make admin'),btn('setrole',p.id,'none','make user')].join(''):''}</div>`).join('')}</div>
  ${isA?`<div class="card"><b>Rooms</b><input id="rn" placeholder="room-name"><button data-a="mkroom">Create</button><button data-a="rmroom">Delete</button></div>
  <div class="card"><b>Audit log</b>${(au.data||[]).map(a=>`<div><small>${new Date(a.created_at).toLocaleString()} ${esc(a.event)} ${esc(JSON.stringify(a.details))}</small></div>`).join('')}</div>`:''}</div>`};
 A.rstat=async d=>{fail((await db.from('reports').update({status:d.x}).eq('id',d.id)).error);A.admin()};
